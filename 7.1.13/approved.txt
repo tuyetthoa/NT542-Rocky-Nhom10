@@ -1,0 +1,1 @@
+remove:/usr/local/bin/rogue_whoami

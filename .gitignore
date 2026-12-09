@@ -1,0 +1,15 @@
+*.pem
+*.key
+*.tfstate*
+.terraform/
+*.log
+results/
+out/
+/reports/
+report_*.txt
+baseline_*.md
+remediate_*.md
+*.bak
+*.err
+*.lan_thu
+hc_*.txt
