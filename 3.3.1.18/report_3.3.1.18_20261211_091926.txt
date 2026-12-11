@@ -1,0 +1,4 @@
+AUDIT (chi doc) luc 2026-12-11 09:19:27
+MAY   IP             DANG_CHAY GIA_TRI_FILE FILE_KHAI_BAO                        KET_QUA              XU_LY
+web   172.31.26.179  1         1            /etc/sysctl.d/60-ipv4_sysctl.conf    PASS                 Khong can
+db    172.31.25.237  1         1            /etc/sysctl.d/60-ipv4_sysctl.conf    PASS                 Khong can

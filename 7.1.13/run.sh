@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source ~/cis/kq.sh
 # CIS 7.1.13 - chay tren control:  ./run.sh audit | ./run.sh baseline | ./run.sh fix
 cd "$(dirname "$0")" || exit 1
 . ../env.sh
@@ -39,9 +40,17 @@ show() {
    }' "$bf" "$RAW"
 }
 
+kq_713() {
+   local bad
+   bad=$(awk -F'|' '$1=="ITEM" && ($6=="NONE" || $7!="OK"){c++} END{print c+0}' "$RAW")
+   if [ "$bad" -gt 0 ]; then kq 7.1.13 web FAIL "$bad tep la hoac lech package"
+   elif [ -s "$BF" ]; then kq 7.1.13 web PASS "khop moc da duyet"
+   else kq 7.1.13 web "PASS có điều kiện" "chua co moc admin duyet"; fi
+}
 audit() {
-   if ! collect; then echo "web | ERROR | Kiem tra ket noi/quyen (xem $RAW.err)"; return 2; fi
+   if ! collect; then echo "web | ERROR | Kiem tra ket noi/quyen (xem $RAW.err)"; kq 7.1.13 web ERROR "ket noi/quyen"; return 2; fi
    show | tee "results/audit_${ts}.txt"
+   kq_713
 }
 
 case $1 in

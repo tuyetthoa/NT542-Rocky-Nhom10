@@ -1,0 +1,4 @@
+Tieu chi 1.1.2.1.4 (Level 1) - 2026-12-11 09:43:29
+MAY    KETQUA  CHI_TIET
+web    NA      /tmp khong phai mount rieng; nam tren: / /dev/nvme0n1p4 xfs; noexec=khong
+De xuat xu ly: Ky toi, cho admin xac nhan tach /tmp

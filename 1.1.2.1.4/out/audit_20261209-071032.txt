@@ -1,0 +1,4 @@
+Tieu chi 1.1.2.1.4 (Level 1) - 2026-12-09 07:10:33
+MAY    KETQUA  CHI_TIET
+web    FAIL    /tmp la mount rieng nhung khong co noexec
+De xuat xu ly: Xu ly ngay (can admin xac nhan)

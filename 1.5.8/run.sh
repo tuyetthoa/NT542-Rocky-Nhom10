@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source ~/cis/kq.sh
 # Chạy trên control:  ./run.sh audit   |   ./run.sh fix web   |   ./run.sh fix db
 cd "$(dirname "$0")" || exit 1
 declare -A IP=( [web]=172.31.26.179 [db]=172.31.25.237 )
@@ -16,6 +17,7 @@ audit_one() {
       FAIL)         act="Xu ly ngay (sau khi admin xac nhan)" ;;
       *)            act="Kiem tra ket noi/quyen" ;;
    esac
+   KQ_RES="$res"; KQ_VAL="$val"
    printf '%-4s | %-18s | %-3s | %-12s | %-36s | %s\n' "$1" "$host" "$val" "$res" "$act" "$files"
 }
 
@@ -24,7 +26,7 @@ case $1 in
       mkdir -p results
       out="results/audit_$(date +%Y%m%d-%H%M%S).txt"
       { printf '%-4s | %-18s | %-3s | %-12s | %-36s | %s\n' May Hostname Val Ket_qua "Muc xu ly" "File dat tham so"
-        audit_one web; audit_one db; } | tee "$out"
+        audit_one web; kq 1.5.8 web "$KQ_RES" "val=$KQ_VAL"; audit_one db; kq 1.5.8 db "$KQ_RES" "val=$KQ_VAL"; } | tee "$out"
       echo "Da luu: $PWD/$out" ;;
    fix)
       [ -n "${IP[$2]:-}" ] || { echo "Dung: $0 fix web|db"; exit 1; }

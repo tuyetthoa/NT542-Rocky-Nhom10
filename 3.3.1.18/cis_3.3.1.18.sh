@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source ~/cis/kq.sh
 # CIS 3.3.1.18 - net.ipv4.tcp_syncookies (Level 1) - chay tu may control
 # Dung: bash cis_3.3.1.18.sh audit       (chi doc, khong thay doi may dich)
 #       bash cis_3.3.1.18.sh remediate   (can admin xac nhan truoc khi sua)
@@ -48,6 +49,10 @@ run_audit() {
   ROWS=(); FAILS=(); RC=0
   for h in "${HOSTS[@]}"; do audit_host "${h%%:*}" "${h#*:}" || RC=2; done
   print_report "$1"
+  for r in "${ROWS[@]}"; do
+    IFS='|' read -r m _ _ _ _ res _ <<< "$r"
+    kq 3.3.1.18 "$m" "$res" "xem bao cao"
+  done
   if [ "$RC" -eq 0 ] && [ "${#FAILS[@]}" -gt 0 ]; then RC=1; fi
 }
 

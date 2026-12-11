@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+source ~/cis/kq.sh
 # Dieu phoi danh gia va khac phuc tieu chi 3.3.1.1 tu may control
 # Dung: run_3_3_1_1.sh baseline
 #       run_3_3_1_1.sh remediate                       (dry-run, khong doi gi)
@@ -53,7 +54,17 @@ report() {
   done
 }
 
+kq_all() {
+  for h in "${HOSTS[@]}"; do
+    n="${h%%:*}"; ip="${h##*:}"
+    IFS='|' read -r r a d cv cf <<< "$(audit_one "$ip")"
+    IFS='|' read -r v act <<< "$(verdict "$r" "$a" "$d" "$cv")"
+    kq 3.3.1.1 "$n" "$v" "ip_forward=$r, file=$cv"
+  done
+}
+
 case "$1" in
+  audit) kq_all ;;
   baseline)
     { echo "Baseline 3.3.1.1 luc $(date '+%F %T')"; echo; report; } | tee "$DIR/reports/baseline_$TS.md" ;;
   remediate)

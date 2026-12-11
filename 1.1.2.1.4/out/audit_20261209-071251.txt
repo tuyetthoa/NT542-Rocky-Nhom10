@@ -1,0 +1,4 @@
+Tieu chi 1.1.2.1.4 (Level 1) - 2026-12-09 07:12:52
+MAY    KETQUA  CHI_TIET
+web    PASS    /tmp la mount rieng va co noexec
+De xuat xu ly: Khong can xu ly
