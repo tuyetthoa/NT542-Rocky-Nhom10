@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Dung: 7.1.5_run_remediate.sh web|db
-source ~/cis/hosts.conf
-case "$1" in web) ip=$WEB;; db) ip=$DB;; *) echo "Dung: $0 web|db"; exit 2;; esac
-read -r -p "Quan tri vien xac nhan khac phuc 7.1.5 tren $1? (go YES de dong y): " a
-[ "$a" = "YES" ] || { echo "Da huy, khong thay doi may dich"; exit 3; }
-ssh -o StrictHostKeyChecking=accept-new -i "$KEY" rocky@"$ip" "sudo bash -s" < ~/cis/7.1.5/7.1.5_remediate.sh
