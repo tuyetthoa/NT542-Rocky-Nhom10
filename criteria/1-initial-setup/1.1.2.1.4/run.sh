@@ -35,7 +35,7 @@ audit() {
 health() {
   local a=0 st port
   echo "== Health check ($1) =="
-  $SSH rocky@"$WEB" "sudo bash -s" < "$DIR/${ROOT:-$HOME/cis}/lib/healthcheck_wp.sh" || a=1
+  $SSH rocky@"$WEB" "sudo bash -s" < "${ROOT:-$HOME/cis}/lib/healthcheck_wp.sh" || a=1
   st="$($SSH rocky@"$DB" 'systemctl is-active mariadb')"
   port="$($SSH rocky@"$DB" "ss -ltn | grep -c ':3306 '")"
   printf '%-34s %s\n' "mariadb (may db)" "$st" "So socket nghe cong 3306" "$port"

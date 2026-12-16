@@ -5,7 +5,7 @@ source ${ROOT:-$HOME/cis}/lib/kq.sh
 #       bash cis_3.3.1.18.sh remediate   (can admin xac nhan truoc khi sua)
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
-source "$DIR/${ROOT:-$HOME/cis}/config/env.sh"                      # WEB, DB, KEY
+source "${ROOT:-$HOME/cis}/config/env.sh"                      # WEB, DB, KEY
 MODE="${1:-audit}"
 HOSTS=("web:$WEB" "db:$DB")
 AUDIT="$DIR/audit_3.3.1.18.sh"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/cis
+cd "$(dirname "$0")"
 [ -z "$cis" ] && { echo 'Chua co danh sach: cis="ID,ID" ./remediate.sh'; exit 1; }
 echo "Khac phuc tren 2 may: web, db"
 echo "CIS: $cis"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/cis/reports
+cd "$(dirname "$0")/results"
 echo "ID          May  Truoc    -> Sau"
 awk '$1 ~ /^[0-9]+\./ && ($2=="web" || $2=="db") {
   s = ($NF=="PASS" || $NF=="FAIL" || $NF=="ERROR") ? $NF : "PASS_DK"

@@ -66,7 +66,7 @@ kq_all() {
 case "$1" in
   audit) kq_all ;;
   baseline)
-    { echo "Baseline 3.3.1.1 luc $(date '+%F %T')"; echo; report; } | tee "$DIR/reports/baseline_$TS.md" ;;
+    { echo "Baseline 3.3.1.1 luc $(date '+%F %T')"; echo; report; } | tee "${ROOT:-$HOME/cis}/results/baseline_$TS.md" ;;
   remediate)
     shift; APPLY=0; ADMIN=""
     while [ $# -gt 0 ]; do
@@ -94,9 +94,9 @@ case "$1" in
           IFS='|' read -r r2 a2 d2 cv2 cf2 <<< "$(audit_one "$ip")"
           IFS='|' read -r v2 act2 <<< "$(verdict "$r2" "$a2" "$d2" "$cv2")"
           echo "Sau: ip_forward=$r2, gia tri trong tep=$cv2 ($cf2), ket qua=$v2, dich vu=$(health_one "$n" "$ip")"
-          echo "$(date '+%F %T') | admin=$ADMIN | $n | $v -> $v2" >> "$DIR/reports/admin_log.txt"
+          echo "$(date '+%F %T') | admin=$ADMIN | $n | $v -> $v2" >> "${ROOT:-$HOME/cis}/results/admin_log.txt"
         fi
       done
-    } | tee "$DIR/reports/remediate_$TS.md" ;;
+    } | tee "${ROOT:-$HOME/cis}/results/remediate_$TS.md" ;;
   *) echo "Dung: $0 baseline | remediate [--apply --admin TEN]"; exit 1 ;;
 esac

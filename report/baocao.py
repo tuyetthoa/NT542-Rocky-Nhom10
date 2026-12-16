@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Xuat bao cao HTML tu ket qua audit.
-Dung: python3 baocao.py reports/sau.txt reports/baocao.html "13/12/2026 - sau khac phuc" """
+Dung: python3 baocao.py results/sau.txt results/baocao.html "13/12/2026 - sau khac phuc" """
 import sys, re, os, html, datetime
 
 NGAY, KY, CHO = "Xử lý ngay", "Xử lý kỳ tới", "Chờ quản trị viên xác nhận"
