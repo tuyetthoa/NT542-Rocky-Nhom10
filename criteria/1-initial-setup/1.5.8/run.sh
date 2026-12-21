@@ -1,32 +1,40 @@
 #!/usr/bin/env bash
 source ${ROOT:-$HOME/cis}/lib/kq.sh
-# Chạy trên control:  ./run.sh audit   |   ./run.sh fix web   |   ./run.sh fix db
+# ./run.sh audit | ./run.sh fix web | ./run.sh fix db
 cd "$(dirname "$0")" || exit 1
 declare -A IP=( [web]=172.31.26.179 [db]=172.31.25.237 )
 KEY="$HOME/labsuser.pem"
 on() { ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -i "$KEY" "rocky@${IP[$1]}" "sudo bash -s" < "$2"; }
 
 audit_one() {
-   local line host val files res act
-   line="$(on "$1" audit.sh)"
-   IFS='|' read -r host val files res <<< "${line:-$1|?|?|ERROR}"
-   case $res in
-      PASS)         act="Khong can xu ly" ;;
-      PASS_DEFAULT) act="Ky toi: co dinh gia tri bang file" ;;
-      FAIL_FILE)    act="Cho admin xac nhan: file dat sai" ;;
-      FAIL)         act="Xu ly ngay (sau khi admin xac nhan)" ;;
-      *)            act="Kiem tra ket noi/quyen" ;;
+   local out vals act
+   out="$(on "$1" audit.sh 2>/dev/null)"
+   KQ_VAL="$(grep -oP '^kernel\.randomize_va_space = \K\S+' <<< "$out")"
+   vals="$(grep -oP 'is set to: "\K[^"]+' <<< "$out")"
+   KQ_FILES="$(grep -oP 'in: "\K[^"]+' <<< "$out" | paste -sd, -)"
+   if   [ -z "$KQ_VAL" ];        then KQ_RES=ERROR
+   elif [ "$KQ_VAL" != 2 ];      then KQ_RES=FAIL
+   elif [ -z "$vals" ];          then KQ_RES=PASS_COND
+   elif grep -qvx 2 <<< "$vals"; then KQ_RES=FAIL
+   else KQ_RES=PASS; fi
+   case $KQ_RES in
+      PASS)      act="Khong can xu ly" ;;
+      PASS_COND) act="Ky toi: co dinh gia tri bang file" ;;
+      FAIL)      act="Xu ly ngay (sau khi admin xac nhan)" ;;
+      *)         act="Kiem tra ket noi/quyen" ;;
    esac
-   KQ_RES="$res"; KQ_VAL="$val"
-   printf '%-4s | %-18s | %-3s | %-12s | %-36s | %s\n' "$1" "$host" "$val" "$res" "$act" "$files"
+   printf '%-4s | %-4s | %-9s | %-36s | %s\n' "$1" "${KQ_VAL:-?}" "$KQ_RES" "$act" "${KQ_FILES:-khong co}"
 }
 
 case $1 in
    audit)
       mkdir -p results
       out="results/audit_$(date +%Y%m%d-%H%M%S).txt"
-      { printf '%-4s | %-18s | %-3s | %-12s | %-36s | %s\n' May Hostname Val Ket_qua "Muc xu ly" "File dat tham so"
-        audit_one web; kq 1.5.8 web "$KQ_RES" "val=$KQ_VAL"; audit_one db; kq 1.5.8 db "$KQ_RES" "val=$KQ_VAL"; } | tee "$out"
+      { printf '%-4s | %-4s | %-9s | %-36s | %s\n' May Val Ket_qua "Muc xu ly" "File dat tham so"
+        for m in web db; do
+           audit_one $m
+           kq 1.5.8 $m "$KQ_RES" "val=$KQ_VAL file=${KQ_FILES:-khong co}"
+        done; } | tee "$out"
       echo "Da luu: $PWD/$out" ;;
    fix)
       [ -n "${IP[$2]:-}" ] || { echo "Dung: $0 fix web|db"; exit 1; }

@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
-# CIS 1.5.8 - chỉ đọc, chạy qua stdin: ssh may "sudo bash -s" < audit.sh
-export LC_ALL=C PATH="$PATH:/usr/sbin:/sbin"
-key='kernel[./]randomize_va_space'
-run="$(sysctl -n kernel.randomize_va_space 2>/dev/null)"
-sd="$(readlink -e /usr/lib/systemd/systemd-sysctl || readlink -e /lib/systemd/systemd-sysctl)"
-if [ -z "$run" ] || [ -z "$sd" ] || ! cfg="$("$sd" --cat-config)"; then
-   echo "$(hostname)|?|?|ERROR"; exit 2
-fi
-good=() bad=() seen=" "
-while read -r f; do
-   f="$(readlink -e "$f")" || continue
-   [[ $seen == *" $f "* ]] && continue
-   seen+="$f "
-   v="$(sed -nE "s/^[[:space:]]*-?${key}[[:space:]]*=[[:space:]]*([^[:space:]#]+).*/\1/p" "$f" | tail -n 1)"
-   [ -z "$v" ] && continue
-   if [ "$v" = 2 ]; then good+=("$f=$v"); else bad+=("$f=$v"); fi
-done < <(sed -nE 's/^# (\/.*\.conf)$/\1/p' <<< "$cfg"; echo /etc/sysctl.conf)
-if   [ "$run" != 2 ];       then res=FAIL
-elif [ ${#bad[@]} -gt 0 ];  then res=FAIL_FILE
-elif [ ${#good[@]} -eq 0 ]; then res=PASS_DEFAULT
-else res=PASS; fi
-all=("${bad[@]}" "${good[@]}")
-echo "$(hostname)|$run|${all[*]:-khong co}|$res"
-[[ $res == PASS* ]]
+sysctl kernel.randomize_va_space
+{
+   l_parameter_name="kernel.randomize_va_space"
+   l_grep="${l_parameter_name//./(\\.|\\/)}" a_output=() a_files=()
+   l_systemdsysctl="$(readlink -e /lib/systemd/systemd-sysctl \
+   || readlink -e /usr/lib/systemd/systemd-sysctl)"
+   l_ufw_file="$([ -f /etc/default/ufw ] && \
+   awk -F= '/^\s*IPT_SYSCTL=/ {print $2}' /etc/default/ufw)"
+   [ -f "$(readlink -e "$l_ufw_file")" ] && \
+   a_files+=("$l_ufw_file"); a_files+=("/etc/sysctl.conf")
+   while IFS= read -r l_fname; do
+      l_file="$(readlink -e "${l_fname//# /}")"
+      [ -n "$l_file" ] && ! grep -Psiq -- '(^|\h+)'"$l_file"'\b' \
+      <<< "${a_files[*]}" && a_files+=("$l_file")
+   done < <("$l_systemdsysctl" --cat-config | tac | \
+   grep -Pio '^\h*#\h*\/[^#\n\r\h]+\.conf\b')
+   for l_file in "${a_files[@]}"; do
+      l_opt="$(grep -Poi '^\h*'"$l_grep"'\h*=\h*\H+\b' "$l_file" | tail -n 1)"
+      l_option_value="$(cut -d= -f2 <<< "$l_opt" | xargs)"
+      if [ -n "$l_option_value" ]; then
+         [ "$l_file" = "$(readlink -e "$l_ufw_file")" ] && \
+         a_output+=(" ** \"$l_file\" is UFW's IPT_SYSCTL file **")
+         a_output+=(" - \"$l_parameter_name\" is set to: \"$l_option_value\" in: \"$l_file\"")
+      fi
+   done
+   [ "${#a_output[@]}" -gt "0" ] && printf '%s\n' "" "${a_output[@]}" ""
+}

@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# CIS 1.5.8 - CÓ thay đổi máy đích, chỉ chạy sau khi admin xác nhận
-set -e
-export LC_ALL=C PATH="$PATH:/usr/sbin:/sbin"
-key='kernel[./]randomize_va_space'
-bk="/root/cis-backup-1.5.8-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$bk" /etc/sysctl.d
-for f in /etc/sysctl.conf /etc/sysctl.d/*.conf; do
-   f="$(readlink -e "$f")" || continue
-   if grep -E "^[[:space:]]*-?${key}[[:space:]]*=" "$f" | grep -qvE "=[[:space:]]*2[[:space:]]*$"; then
-      cp -p "$f" "$bk/"
-      sed -i -E "/^[[:space:]]*-?${key}[[:space:]]*=[[:space:]]*2[[:space:]]*$/!{/^[[:space:]]*-?${key}[[:space:]]*=/s/^/# /}" "$f"
-      echo "Da comment dong sai trong $f"
-   fi
-done
-t=/etc/sysctl.d/60-kernel_sysctl.conf
-if ! grep -qsE "^[[:space:]]*${key}[[:space:]]*=[[:space:]]*2[[:space:]]*$" "$t"; then
-   if [ -f "$t" ]; then cp -p "$t" "$bk/"; fi
-   printf '\n%s\n' "kernel.randomize_va_space = 2" >> "$t"
-   echo "Da them dong = 2 vao $t"
-fi
-sysctl --system > /dev/null
-echo "Ban sao luu: $bk"
+{
+   l_option="kernel.randomize_va_space" l_value="2"
+   l_grep="${l_option//./(\\.|\\/)}" a_files=()
+   l_systemdsysctl="$(readlink -e /lib/systemd/systemd-sysctl \
+   || readlink -e /usr/lib/systemd/systemd-sysctl)"
+   l_ufw_file="$([ -f /etc/default/ufw ] && \
+   awk -F= '/^\s*IPT_SYSCTL=/ {print $2}' /etc/default/ufw)"
+   [ -f "$(readlink -e "$l_ufw_file")" ] && \
+   a_files+=("$l_ufw_file"); a_files+=("/etc/sysctl.conf")
+   while IFS= read -r l_fname; do
+      l_file="$(readlink -e "${l_fname//# /}")"
+      [ -n "$l_file" ] && ! grep -Psiq -- '(^|\h+)'"$l_file"'\b' \
+      <<< "${a_files[*]}" && a_files+=("$l_file")
+   done < <("$l_systemdsysctl" --cat-config | tac | \
+   grep -Pio -- '^\h*#\h*\/[^#\n\r\h]+\.conf\b')
+   for l_file in "${a_files[@]}"; do
+      grep -Poi -- '\h*'"$l_grep"'\h*=\h*\H+\b' "$l_file" \
+      | grep -Pivq -- '^\h*'"$l_grep"'\h*=\h*'"$l_value"'\b' && \
+      sed -ri '/^\s*'"$l_grep"'\s*=\s*([01]|[3-9]|1[0-9]+)/s/^/# /' "$l_file"
+   done
+}
+[ ! -d "/etc/sysctl.d/" ] && mkdir -p /etc/sysctl.d/
+printf '%s\n' "" "kernel.randomize_va_space = 2" >> /etc/sysctl.d/60-kernel_sysctl.conf
+sysctl --system
