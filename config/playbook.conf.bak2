@@ -1,0 +1,23 @@
+1.1.2.1.4|Ensure noexec option set on /tmp partition|./run.sh audit|./run.sh remediate --apply --admin "{ADMIN}"
+1.5.8|Ensure kernel.randomize_va_space is configured|./run.sh audit|for m in {FAILHOSTS}; do ./run.sh fix $m <<< YES; done
+2.1.1|Ensure autofs services are not in use|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+2.1.18|Ensure web server services are not in use|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+3.3.1.1|Ensure net.ipv4.ip_forward is configured|./run_3_3_1_1.sh audit|./run_3_3_1_1.sh remediate --apply --admin "{ADMIN}"
+3.3.1.18|Ensure net.ipv4.tcp_syncookies is configured|./run.sh audit|for m in {FAILHOSTS}; do ./run.sh fix $m <<< YES; done
+4.1.7|Ensure firewall configuration (Manual)|./audit.sh|-
+5.1.4|Ensure sshd access is configured|./audit.sh|-
+5.1.6|Ensure sshd Ciphers are configured|./audit.sh|-
+5.1.16|Ensure sshd MaxAuthTries is configured|./audit.sh|-
+5.1.19|Ensure sshd PermitEmptyPasswords is disabled|./audit.sh|-
+5.1.20|Ensure sshd PermitRootLogin is disabled|./audit.sh|-
+5.3.2.1.1|Ensure password failed attempts lockout is configured|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+5.3.2.2.2|Ensure password length is configured|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+5.3.2.2.3|Ensure password complexity is configured (Manual)|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+5.4.1.1|Ensure password expiration is configured|bash audit.sh|for m in {FAILHOSTS}; do bash fix.sh $m; done
+6.1.1|Ensure AIDE is installed|./run.sh audit|./run.sh fix {FAILHOSTS}
+6.2.1.1|Ensure systemd-journald service is enabled and active|./run.sh audit|./run.sh fix {FAILHOSTS}
+6.2.3.2|Ensure rsyslog service is enabled and active|./run.sh audit|./run.sh fix {FAILHOSTS}
+6.2.3.5|Ensure rsyslog is configured to send logs to a remote log host (Manual)|./run.sh|-
+6.2.4.1|Ensure access to all logfiles has been configured|./run.sh audit|./run.sh fix {FAILHOSTS}
+7.1.5|Ensure access to /etc/shadow is configured|./7.1.5_run_audit.sh|-
+7.1.13|Ensure SUID and SGID files are reviewed|./run.sh audit|-
