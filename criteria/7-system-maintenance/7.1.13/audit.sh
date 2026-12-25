@@ -1,29 +1,44 @@
 #!/usr/bin/env bash
-# CHI DOC. Chay tren may dich qua stdin. In cac dong HOST, ITEM, END
-a_files=()
-while IFS= read -r l_mount; do
-   while IFS= read -r -d $'\0' l_file; do
-      a_files+=("$l_file")
-   done < <(find "$l_mount" -xdev -type f \( -perm -2000 -o -perm -4000 \) -print0 2>/dev/null)
-done < <(findmnt -Dkerno fstype,target,options | awk '($1 !~ /^\s*(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)/ && $2 !~ /^\/run\/user\// && $3 !~/noexec/ && $3 !~/nosuid/) {print $2}')
-printf 'HOST|%s|%s\n' "$(hostname)" "$(date -Is)"
-declare -A a_vcache
-n=0
-while IFS= read -r f; do
-   [ -n "$f" ] && [ -e "$f" ] || continue
-   l_mode="$(stat -Lc '%#a' "$f")"
-   t=""
-   [ $(( l_mode & 04000 )) -gt 0 ] && t="SUID"
-   [ $(( l_mode & 02000 )) -gt 0 ] && t="${t:+$t+}SGID"
-   own="$(stat -Lc '%U:%G' "$f")"
-   if pkg="$(rpm -qf "$f" 2>/dev/null)"; then pkg="${pkg%%$'\n'*}"; else pkg="NONE"; fi
-   v="OK"
-   if [ "$pkg" != "NONE" ]; then
-      [ -z "${a_vcache[$pkg]+x}" ] && a_vcache[$pkg]="$(rpm -V "$pkg" 2>/dev/null)"
-      l_flag="$(awk -v p="$f" '$NF==p {print $1; exit}' <<< "${a_vcache[$pkg]}")"
-      [ -n "$l_flag" ] && v="$l_flag"
+# Script audit nguyen ban cua CIS 7.1.13 (chi doc)
+{
+   l_output="" l_output2=""
+   a_suid=(); a_sgid=()
+   while IFS= read -r l_mount; do
+      while IFS= read -r -d $'\0' l_file; do
+         if [ -e "$l_file" ]; then
+            l_mode="$(stat -Lc '%#a' "$l_file")"
+            [ $(( $l_mode & 04000 )) -gt 0 ] && a_suid+=("$l_file")
+            [ $(( $l_mode & 02000 )) -gt 0 ] && a_sgid+=("$l_file")
+         fi
+      done < <(find "$l_mount" -xdev -type f \( -perm -2000 -o -perm -4000 \) -print0 2>/dev/null)
+   done < <(findmnt -Dkerno fstype,target,options | awk '($1 !~ /^\s*(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)/ && $2 !~ /^\/run\/user\// && $3 !~/noexec/ && $3 !~/nosuid/) {print $2}')
+   if ! (( ${#a_suid[@]} > 0 )); then
+      l_output="$l_output\n - No executable SUID files exist on the system"
+   else
+      l_output2="$l_output2\n - List of \"$(printf '%s' "${#a_suid[@]}")\" SUID executable files:\n$(printf '%s\n' "${a_suid[@]}")\n - end of list -\n"
    fi
-   printf 'ITEM|%s|%s|%s|%s|%s|%s|%s\n' "$f" "$t" "$l_mode" "$own" "$pkg" "$v" "$(sha256sum "$f" | awk '{print $1}')"
-   n=$((n+1))
-done < <(printf '%s\n' "${a_files[@]}" | sort -u)
-printf 'END|%s\n' "$n"
+   if ! (( ${#a_sgid[@]} > 0 )); then
+      l_output="$l_output\n - No SGID files exist on the system"
+   else
+      l_output2="$l_output2\n - List of \"$(printf '%s' "${#a_sgid[@]}")\" SGID executable files:\n$(printf '%s\n' "${a_sgid[@]}")\n - end of list -\n"
+   fi
+   [ -n "$l_output2" ] && l_output2="$l_output2\n- Review the preceding list(s) of SUID and/or SGID files to\n- ensure that no rogue programs have been introduced onto the system.\n"
+   unset a_arr; unset a_suid; unset a_sgid
+   if [ -z "$l_output2" ]; then
+      echo -e "\n- Audit Result:\n$l_output\n"
+   else
+      echo -e "\n- Audit Result:\n$l_output2\n"
+      [ -n "$l_output" ] && echo -e "$l_output\n"
+   fi
+}
+echo " RPM CHECK "
+while IFS= read -r m; do
+  while IFS= read -r -d $'\0' f; do
+    if rpm -qf "$f" >/dev/null 2>&1; then
+      v=$(rpm -Vf "$f" 2>/dev/null | awk -v p="$f" '$NF==p')
+      [ -n "$v" ] && echo "LECH_PACKAGE $v"
+    else
+      echo "KHONG_THUOC_PACKAGE $f"
+    fi
+  done < <(find "$m" -xdev -type f \( -perm -2000 -o -perm -4000 \) -print0 2>/dev/null)
+done < <(findmnt -Dkerno fstype,target,options | awk '($1 !~ /^\s*(nfs|proc|smb|vfat|iso9660|efivarfs|selinuxfs)/ && $2 !~ /^\/run\/user\// && $3 !~/noexec/ && $3 !~/nosuid/) {print $2}')
